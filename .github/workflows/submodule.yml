@@ -3,35 +3,15 @@ name: Update Submodule
 on:
   # 手動実行
   workflow_dispatch:
-  # 定期実行
-  schedule:
-    # UTCで実行されているのでJST AM1時30分過ぎに実行される
-    - cron: "30 16 * * *"
-
-env:
-  IS_ORIGINAL_REPO: ${{ github.repository == 'code4fukui/fukui-kanko-people-flow-visualization' }}
 
 jobs:
-  if-original-repo:
-    runs-on: ubuntu-latest
-    outputs:
-      continue: ${{ steps.check.outputs.continue }}
-    steps:
-      - id: check
-        run: |
-          if [ "${{ env.IS_ORIGINAL_REPO }}" = "true" ]; then
-            echo "continue=true" >> $GITHUB_OUTPUT
-          else
-            echo "continue=false" >> $GITHUB_OUTPUT
-          fi
-
-  # サブモジュールの更新
   update:
     name: Update Submodules
+    if: github.repository == 'code4fukui/fukui-kanko-people-flow-visualization' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: update-submodules
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-    needs:
-      - if-original-repo
-    if: needs.if-original-repo.outputs.continue == 'true'
     env:
       TZ: "Asia/Tokyo"
     permissions:
@@ -39,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           submodules: recursive
           token: ${{ secrets.WORKFLOW_TOKEN }}
       - name: Update submodules
